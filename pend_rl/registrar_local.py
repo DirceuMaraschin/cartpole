@@ -29,6 +29,7 @@ Uso:
 import argparse
 import csv
 import os
+import re
 import sys
 import time
 
@@ -72,7 +73,12 @@ def garantir(p, tecla, marca_ligado, quero, nome, tentativas=3):
         vistas = [m for m in p.msgs if nome.lower() in m.lower()]
         if not vistas:
             continue
-        esta = marca_ligado.lower() in vistas[-1].lower()
+        # Palavra inteira, nao substring: "ligado" esta DENTRO de "desligado", e o
+        # teste por substring lia o estado desligado como ligado -- na etapa 2
+        # isso deixava o observador LIGADO (o PID atuando) e podia dar
+        # "Supervisor PID: LIGADO (ok)" com o supervisor desligado.
+        esta = re.search(r'\b' + re.escape(marca_ligado) + r'\b',
+                         vistas[-1], re.IGNORECASE) is not None
         if esta == quero:
             print(f'  {nome}: {"LIGADO" if esta else "desligado"} (ok)')
             return True
